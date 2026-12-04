@@ -365,6 +365,7 @@ Legenda: ✅ selesai & teruji · 🟡 ada tetapi belum teruji penuh / belum live
 | Detail transaksi owner (#39) | ✅ | diuji di browser terhadap data produksi (hanya baca) |
 | Riwayat Excel 2025–2026 di produksi | ✅ | diimpor ulang owner 2026-11-03: 637 hari (3 Jan 2025 – 30 Okt 2026) |
 | Kendaraan & Laporan Kendaraan (per kategori & per layanan), ringkasan harian, koreksi nota kasir, Olsera, kata sandi kasir, pratinjau kasir, Log Audit (#43–#46) | 🟡 | migrasi `0800`, `0900`, `1000` (kendaraan per layanan), `1100` (koreksi nota) live; pgTAP 199 hijau; `manage-cashier` ter-deploy; koreksi nota belum diuji di tablet kasir |
+| Transaksi susulan (#47) | ✅ | migrasi `1200` live (2026-12-04); pgTAP 210 hijau; belum dicoba di tablet kasir |
 | Operasional produksi (backup, monitoring, SMTP) | ⬜ | Pertanyaan #14 |
 
 **Ringkasnya:** fondasi dan database sudah kuat dan live, dan semua layar sudah ada — tetapi
