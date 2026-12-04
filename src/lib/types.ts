@@ -109,6 +109,8 @@ export interface Transaction {
   deviceId: string
   /** Set by the server on arrival (decision #17); null while only in the device outbox. */
   receivedAt: string | null
+  /** Device time of entry (decision #47); only on the device copy, the server keeps receivedAt. */
+  enteredAt?: string | null
   /** What the printed receipt shows after a correction (decision #44); income unchanged. */
   receiptCorrection?: ReceiptCorrection | null
   receiptCorrectedAt?: string | null
@@ -186,6 +188,8 @@ export interface Expense {
   voidedAt: string | null
   /** Set by the server on arrival; null while only in the device outbox. */
   receivedAt: string | null
+  /** Device time of entry (decision #47); only on the device copy. */
+  enteredAt?: string | null
 }
 
 export interface ReserveMovement {

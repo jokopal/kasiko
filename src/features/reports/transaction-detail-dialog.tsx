@@ -1,4 +1,6 @@
 import { Badge } from '@/components/ui/badge'
+import { isLateEntry } from '@/features/pos/late-entry'
+import { LateBadge } from '@/features/pos/when-field'
 import {
   Dialog,
   DialogContent,
@@ -69,6 +71,14 @@ function TransactionRecord({
       <dd className="text-right">
         {receivedAt ? formatDateTime(new Date(receivedAt), timeZone) : '—'}
       </dd>
+      {isLateEntry(transaction, timeZone) && (
+        <>
+          <dt className="text-muted-foreground">Diisi susulan</dt>
+          <dd className="text-right">
+            <LateBadge row={transaction} timeZone={timeZone} />
+          </dd>
+        </>
+      )}
       {voidedAt && (
         <>
           <dt className="text-muted-foreground">Dibatalkan</dt>

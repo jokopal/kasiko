@@ -10,6 +10,8 @@ export interface VoidCheckInput {
   role: Role
   isAlreadyVoid: boolean
   occurredAt: Date
+  /** When the record was entered (decision #47): a late entry made today counts as today. */
+  enteredAt?: Date | null
   /** When the void was requested (device time, also used for offline voids). */
   requestedAt: Date
   timeZone: string
@@ -26,7 +28,8 @@ export function checkVoid(input: VoidCheckInput): VoidCheck {
   }
   if (
     input.role === 'cashier' &&
-    !isSameBusinessDay(input.occurredAt, input.requestedAt, input.timeZone)
+    !isSameBusinessDay(input.occurredAt, input.requestedAt, input.timeZone) &&
+    !(input.enteredAt && isSameBusinessDay(input.enteredAt, input.requestedAt, input.timeZone))
   ) {
     return { ok: false, error: 'Kasir hanya bisa membatalkan data hari ini' }
   }

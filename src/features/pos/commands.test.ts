@@ -148,3 +148,33 @@ describe('recordDrawerExpense', () => {
     expect((await recordDrawerExpense({ ...base, categoryId: 'c3' })).ok).toBe(false)
   })
 })
+
+describe('late entries (decision #47)', () => {
+  const now = new Date('2026-12-04T03:00:00Z') // 10:00 WIB
+  const yesterday = new Date('2026-12-03T07:30:00Z') // 14:30 WIB
+
+  it('saves the picked time but numbers the receipt on the entry day', async () => {
+    const result = await recordSale({ ...sale, occurredAt: yesterday }, now)
+    if (!result.ok) throw new Error(result.error)
+    expect(result.value.receiptNo).toBe('SMR-261204-B0001')
+    expect(result.value.occurredAt).toBe(yesterday.toISOString())
+    expect(result.value.enteredAt).toBe(now.toISOString())
+  })
+
+  it('refuses a time in the future', async () => {
+    const later = new Date(now.getTime() + 10 * 60_000)
+    expect((await recordSale({ ...sale, occurredAt: later }, now)).ok).toBe(false)
+  })
+
+  it('lets the cashier void a late entry made today', async () => {
+    const created = await recordSale({ ...sale, occurredAt: yesterday }, now)
+    if (!created.ok) throw new Error(created.error)
+    const result = await requestVoid(
+      { kind: 'transaction', row: created.value },
+      business,
+      'Salah tanggal',
+      new Date(now.getTime() + 60_000),
+    )
+    expect(result.ok).toBe(true)
+  })
+})

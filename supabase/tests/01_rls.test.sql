@@ -82,6 +82,10 @@ reset role;
 -- ---------------------------------------------------------------------------
 -- Cashier of A
 -- ---------------------------------------------------------------------------
+-- Old rows also reached the server back then (migration 1200: cashier "today" includes arrivals).
+update public.transactions set received_at = occurred_at where occurred_at < now() - interval '12 hours';
+update public.expenses set received_at = occurred_at where occurred_at < now() - interval '12 hours';
+
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000c","role":"authenticated"}';
 

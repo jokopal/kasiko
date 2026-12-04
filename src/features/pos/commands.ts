@@ -4,6 +4,7 @@ import { takeSequence } from '@/features/offline/device'
 import { enqueue } from '@/features/offline/outbox'
 import { cleanCorrection, correctionError } from '@/features/receipt/receipt-correction'
 import { formatReceiptNo } from '@/features/receipt/receipt-number'
+import { enteredAtOf, FUTURE_SLACK_MS, isCashierToday } from './late-entry'
 import { businessDayKey } from '@/lib/datetime'
 import { newId } from '@/lib/id'
 import { fail, ok, type Result } from '@/lib/result'
@@ -42,6 +43,8 @@ export interface SaleInput {
   discount?: Discount | null
   /** The open order this sale settles (decision #34). */
   orderId?: string | null
+  /** Decision #47: an earlier date and time for a late entry; null means now. */
+  occurredAt?: Date | null
 }
 
 export async function recordSale(input: SaleInput, now = new Date()): Promise<Result<Transaction>> {
@@ -54,6 +57,8 @@ export async function recordSale(input: SaleInput, now = new Date()): Promise<Re
   const total = subtotal - cut
   const payment = settlePayment({ method: input.method, total, cashReceived: input.cashReceived })
   if (!payment.ok) return payment
+  const at = input.occurredAt ?? now
+  if (at.getTime() > now.getTime() + FUTURE_SLACK_MS) return fail('Waktu tidak boleh di masa depan')
 
   const seq = await takeSequence(business.id, businessDayKey(now, business.timezone))
   const record: Transaction = {
@@ -66,7 +71,9 @@ export async function recordSale(input: SaleInput, now = new Date()): Promise<Re
       deviceCode: device.deviceCode,
       seq,
     }),
-    occurredAt: now.toISOString(),
+    // The receipt number keeps the entry day's sequence, so a late entry never collides.
+    occurredAt: at.toISOString(),
+    enteredAt: now.toISOString(),
     plateNumber: normalizePlate(input.plateNumber),
     paymentMethod: input.method,
     subtotal,
@@ -108,6 +115,8 @@ export interface DrawerExpenseInput {
   categoryId: string
   amount: number
   note: string
+  /** Decision #47: an earlier date and time for a late entry; null means now. */
+  occurredAt?: Date | null
 }
 
 export async function recordDrawerExpense(
@@ -121,6 +130,8 @@ export async function recordDrawerExpense(
   if (!category || !isDrawerCategory(category)) return fail('Pilih kategori pengeluaran')
   const problem = noteProblem(category, input.note)
   if (problem) return fail(problem)
+  const at = input.occurredAt ?? now
+  if (at.getTime() > now.getTime() + FUTURE_SLACK_MS) return fail('Waktu tidak boleh di masa depan')
   const record: Expense = {
     id: newId(),
     businessId: input.businessId,
@@ -128,7 +139,8 @@ export async function recordDrawerExpense(
     amount: input.amount,
     note: input.note.trim(),
     source: 'drawer',
-    occurredAt: now.toISOString(),
+    occurredAt: at.toISOString(),
+    enteredAt: now.toISOString(),
     status: 'active',
     voidReason: null,
     voidedAt: null,
@@ -151,6 +163,7 @@ export async function requestVoid(
     role: 'cashier',
     isAlreadyVoid: target.row.status === 'void',
     occurredAt: new Date(target.row.occurredAt),
+    enteredAt: enteredOf(target.row),
     requestedAt: now,
     timeZone: business.timezone,
     reason,
@@ -178,8 +191,7 @@ export async function correctReceipt(
 ): Promise<Result<Transaction>> {
   if (!business.cashierCanEditPrices) return fail('Owner belum mengizinkan kasir mengedit nota')
   if (transaction.status === 'void') return fail('Transaksi sudah dibatalkan')
-  const today = businessDayKey(now, business.timezone)
-  if (businessDayKey(new Date(transaction.occurredAt), business.timezone) !== today) {
+  if (!isCashierToday(transaction, now, business.timezone)) {
     return fail('Kasir hanya bisa mengedit nota hari ini')
   }
   const problem = correctionError(correction)
@@ -243,4 +255,9 @@ export async function cancelOrder(order: Order, reason: string, now = new Date()
     cancelledAt: now.toISOString(),
   })
   return ok(undefined)
+}
+
+const enteredOf = (row: Transaction | Expense) => {
+  const at = enteredAtOf(row)
+  return at ? new Date(at) : null
 }

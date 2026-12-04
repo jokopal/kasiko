@@ -14,12 +14,14 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import type { SyncState } from '@/features/offline/local-view'
 import { ReceiptDetail } from '@/features/receipt/receipt-detail'
-import { businessDayKey, formatLongDate, formatTime } from '@/lib/datetime'
+import { formatLongDate, formatTime } from '@/lib/datetime'
 import { formatRupiah } from '@/lib/money'
 import { PAYMENT_METHOD_LABEL, type Business, type Expense, type Transaction } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { correctReceipt, requestVoid } from './commands'
+import { isCashierToday } from './late-entry'
 import { useKasirData } from './use-kasir-data'
+import { LateBadge } from './when-field'
 
 type VoidTarget = { kind: 'transaction'; row: Transaction } | { kind: 'expense'; row: Expense }
 
@@ -74,6 +76,7 @@ export function HistoryPage() {
                       </span>
                       <span className="font-mono text-xs text-muted-foreground">{t.receiptNo}</span>
                       <Badge variant="outline">{PAYMENT_METHOD_LABEL[t.paymentMethod]}</Badge>
+                      <LateBadge row={t} timeZone={tz} />
                       {t.status === 'void' && <Badge variant="destructive">Dibatalkan</Badge>}
                       <SyncBadge sync={sync} />
                     </div>
@@ -135,6 +138,7 @@ export function HistoryPage() {
                       {formatTime(new Date(e.occurredAt), tz)}
                     </span>
                     <Badge variant="outline">{categoryName(e.categoryId)}</Badge>
+                    <LateBadge row={e} timeZone={tz} />
                     {e.status === 'void' && <Badge variant="destructive">Dibatalkan</Badge>}
                     <SyncBadge sync={sync} />
                   </div>
@@ -208,8 +212,7 @@ function ReprintDialog({
             business={business}
             onCorrect={
               business.cashierCanEditPrices &&
-              businessDayKey(new Date(transaction.occurredAt), business.timezone) ===
-                businessDayKey(new Date(), business.timezone)
+              isCashierToday(transaction, new Date(), business.timezone)
                 ? async (correction) => {
                     const result = await correctReceipt(transaction, business, correction)
                     if (!result.ok) {

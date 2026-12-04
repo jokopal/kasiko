@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/dialog'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { ReceiptDetail } from '@/features/receipt/receipt-detail'
+import { formatShortDate, formatTime } from '@/lib/datetime'
 import { formatRupiah } from '@/lib/money'
 import {
   PAYMENT_METHOD_LABEL,
@@ -23,9 +24,11 @@ import {
 import { cn } from '@/lib/utils'
 import { correctReceipt, recordSale } from './commands'
 import { applicableDiscounts, discountAmount, describeDiscount } from './discount'
+import { NOW, whenProblem, type WhenValue } from './late-entry'
 import { useCart } from './use-cart'
 import { useKasirData } from './use-kasir-data'
 import { computeChange, quickCashOptions } from './payment'
+import { WhenField } from './when-field'
 
 const MAX_CASH_DIGITS = 10
 
@@ -78,7 +81,10 @@ function PaymentForm({ onSaved }: { onSaved: (transaction: Transaction) => void 
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [cash, setCash] = useState<number | null>(null)
   const change = cash === null ? null : computeChange(total, cash)
-  const canSave = method !== 'cash' || change !== null
+  // Decision #47: "now" unless the cashier enters a late sale with its own date and time.
+  const [when, setWhen] = useState<WhenValue>(NOW)
+  const whenError = whenProblem(when, new Date(), business.timezone)
+  const canSave = (method !== 'cash' || change !== null) && whenError === null
 
   function pressDigit(digits: string) {
     setCash((current) => {
@@ -112,6 +118,7 @@ function PaymentForm({ onSaved }: { onSaved: (transaction: Transaction) => void 
         plateNumber,
         discount,
         orderId: order?.id ?? null,
+        occurredAt: when.at,
       })
       if (result.ok) onSaved(result.value)
       else toast.error(result.error)
@@ -283,13 +290,20 @@ function PaymentForm({ onSaved }: { onSaved: (transaction: Transaction) => void 
         </div>
       )}
 
+      <WhenField value={when} onChange={setWhen} timeZone={business.timezone} />
+
       <Button
         size="lg"
         className="h-14 text-lg font-semibold"
         disabled={!canSave || saving}
         onClick={() => void save()}
       >
-        {method === 'cash' ? 'Simpan' : 'Sudah dibayar — Simpan'}
+        {method === 'cash' ? 'Simpan' : 'Sudah dibayar · Simpan'}
+        {when.at && !Number.isNaN(when.at.getTime()) && (
+          <span className="text-sm font-normal opacity-90">
+            ({formatShortDate(when.at, business.timezone)} {formatTime(when.at, business.timezone)})
+          </span>
+        )}
       </Button>
     </div>
   )

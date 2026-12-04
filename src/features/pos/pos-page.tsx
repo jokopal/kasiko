@@ -194,6 +194,7 @@ export function PosPage() {
         categories={expenseCategories}
         source="drawer"
         deviceId={device.deviceId}
+        timeZone={business.timezone}
       />
     </div>
   )

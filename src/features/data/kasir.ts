@@ -76,6 +76,10 @@ export interface KasirToday {
 }
 
 /** Today's sales and drawer expenses (business day start passed in as ISO). */
+/** Happened today or reached the server today (decision #47, same as RLS). */
+const todayFilter = (dayStart: string) =>
+  `occurred_at.gte."${dayStart}",received_at.gte."${dayStart}"`
+
 export async function fetchKasirToday(businessId: string, dayStart: string): Promise<KasirToday> {
   const db = getSupabase()
   const [transactions, expenses] = await Promise.all([
@@ -83,14 +87,14 @@ export async function fetchKasirToday(businessId: string, dayStart: string): Pro
       .from('transactions')
       .select('*, transaction_items(*)')
       .eq('business_id', businessId)
-      .gte('occurred_at', dayStart)
+      .or(todayFilter(dayStart))
       .order('occurred_at', { ascending: false }),
     db
       .from('expenses')
       .select('*')
       .eq('business_id', businessId)
       .eq('source', 'drawer')
-      .gte('occurred_at', dayStart)
+      .or(todayFilter(dayStart))
       .order('occurred_at', { ascending: false }),
   ])
   return {

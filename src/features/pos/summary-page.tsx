@@ -1,7 +1,7 @@
 import { BanknoteIcon, LandmarkIcon, QrCodeIcon } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { drawerExpected, periodTotals } from '@/features/reports/finance'
-import { businessDayRange, formatLongDate } from '@/lib/datetime'
+import { businessDayRange, formatLongDate, isInRange } from '@/lib/datetime'
 import { formatRupiah } from '@/lib/money'
 import { useKasirData } from './use-kasir-data'
 
@@ -16,7 +16,10 @@ export function SummaryPage() {
   const drawerExpenses = kasir.expenses.map((r) => r.row)
   const totals = periodTotals(transactions, drawerExpenses, today)
   const drawer = drawerExpected(transactions, drawerExpenses, today, business.drawerFloat)
-  const voidCount = transactions.filter((t) => t.status === 'void').length
+  // Late entries for earlier days are listed in Riwayat but belong to their own day.
+  const voidCount = transactions.filter(
+    (t) => t.status === 'void' && isInRange(new Date(t.occurredAt), today),
+  ).length
 
   const methods = [
     { label: 'Tunai', value: totals.incomeByMethod.cash, icon: BanknoteIcon },

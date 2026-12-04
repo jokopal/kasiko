@@ -30,6 +30,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { isDrawerCategory, recordDrawerExpense } from '@/features/pos/commands'
+import { NOW, whenProblem, type WhenValue } from '@/features/pos/late-entry'
+import { WhenField } from '@/features/pos/when-field'
 import { createOwnerExpense } from '@/features/data/owner-actions'
 import { formatRupiah } from '@/lib/money'
 import { fail } from '@/lib/result'
@@ -51,6 +53,8 @@ interface ExpenseDialogProps {
   source: ExpenseSource
   /** Required for drawer expenses: the registered cashier device. */
   deviceId?: string
+  /** Drawer only: business timezone, enables the late-entry date & time (decision #47). */
+  timeZone?: string
 }
 
 /** Records an expense: `drawer` from the cashier screen, `owner` from the owner area. */
@@ -80,8 +84,10 @@ function ExpenseForm({
   categories,
   source,
   deviceId,
+  timeZone,
   onDone,
 }: ExpenseDialogProps & { onDone: () => void }) {
+  const [when, setWhen] = useState<WhenValue>(NOW)
   // The cashier only sees what the owner allows for the drawer (decision #26).
   const active = categories.filter((c) => (source === 'drawer' ? isDrawerCategory(c) : c.isActive))
   // "Lainnya" (decision #36) sits below the grid, always in view, never scrolled away.
@@ -111,14 +117,22 @@ function ExpenseForm({
       noteRef.current?.focus()
       return
     }
+    const whenError = timeZone ? whenProblem(when, new Date(), timeZone) : null
+    if (whenError) {
+      setError(whenError)
+      return
+    }
     setSaving(true)
     const input = { businessId, categoryId, amount: amount ?? 0, note }
     // Cashier: outbox, works offline. Owner: straight to the server (online-only).
     const result =
       source === 'drawer'
-        ? await recordDrawerExpense({ ...input, categories, deviceId: deviceId ?? '' }).catch(() =>
-            fail('Gagal menyimpan di perangkat. Coba lagi.'),
-          )
+        ? await recordDrawerExpense({
+            ...input,
+            categories,
+            deviceId: deviceId ?? '',
+            occurredAt: when.at,
+          }).catch(() => fail('Gagal menyimpan di perangkat. Coba lagi.'))
         : await createOwnerExpense(input)
     setSaving(false)
     if (!result.ok) {
@@ -259,6 +273,9 @@ function ExpenseForm({
             </FieldDescription>
           )}
         </Field>
+        {source === 'drawer' && timeZone && (
+          <WhenField value={when} onChange={setWhen} timeZone={timeZone} />
+        )}
         {error && <FieldError>{error}</FieldError>}
       </FieldGroup>
       <DialogFooter>

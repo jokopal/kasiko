@@ -29,6 +29,10 @@ insert into public.transaction_items (id, business_id, transaction_id, position,
   ('a0000000-0000-4000-8000-000000000801', 'a0000000-0000-4000-8000-0000000000b0', 'a0000000-0000-4000-8000-000000000701', 1, 'a0000000-0000-4000-8000-0000000000d1', 'Cuci Sedang', 50000, 1, 50000),
   ('a0000000-0000-4000-8000-000000000802', 'a0000000-0000-4000-8000-0000000000b0', 'a0000000-0000-4000-8000-000000000702', 1, 'a0000000-0000-4000-8000-0000000000d1', 'Cuci Sedang', 50000, 1, 50000);
 
+-- Old rows also reached the server back then (migration 1200: cashier "today" includes arrivals).
+update public.transactions set received_at = occurred_at where occurred_at < now() - interval '12 hours';
+update public.expenses set received_at = occurred_at where occurred_at < now() - interval '12 hours';
+
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000c","role":"authenticated"}';
 

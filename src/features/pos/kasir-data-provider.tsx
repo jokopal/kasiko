@@ -12,11 +12,15 @@ import { mergeExpenses, mergeOrders, mergeTransactions } from '@/features/offlin
 import { useOutbox } from '@/features/offline/outbox'
 import { startSyncEngine } from '@/features/offline/sync-engine'
 import { useOnlineStatus } from '@/features/offline/use-online-status'
-import { businessDayRange, isInRange } from '@/lib/datetime'
+import { businessDayRange } from '@/lib/datetime'
+import { enteredAtOf, isCashierToday } from './late-entry'
 import { KasirDataContext, type KasirData } from './use-kasir-data'
 
-const newestFirst = (a: { row: { occurredAt: string } }, b: { row: { occurredAt: string } }) =>
-  b.row.occurredAt.localeCompare(a.row.occurredAt)
+type Timed = { occurredAt: string; receivedAt?: string | null; enteredAt?: string | null }
+/** Newest entry first: a late entry made just now sits on top, not among yesterday's. */
+const entryTime = (row: Timed) => enteredAtOf(row) ?? row.occurredAt
+const newestFirst = (a: { row: Timed }, b: { row: Timed }) =>
+  entryTime(b.row).localeCompare(entryTime(a.row))
 
 /**
  * Local-first data for the cashier: the catalog comes from the device cache (refreshed
@@ -89,8 +93,9 @@ export function KasirDataProvider({
 
   const value = useMemo<KasirData | null>(() => {
     if (!cached || !device || !outbox) return null
-    const range = businessDayRange(new Date(), cached.business.timezone)
-    const inToday = (row: { occurredAt: string }) => isInRange(new Date(row.occurredAt), range)
+    // Happened today or entered today (decision #47); totals still filter by occurredAt.
+    const now = new Date()
+    const inToday = (row: Timed) => isCashierToday(row, now, cached.business.timezone)
     const server = today.data ?? { transactions: [], expenses: [] }
     return {
       business: cached.business,

@@ -183,6 +183,12 @@ Nomor dipertahankan karena dirujuk di kode dan migrasi. Bila dua keputusan berte
 | 45 | Laporan Olsera | Laporan Olsera "Penjualan berdasarkan SKU" (per bulan) diimpor ke `historical_item_sales` lewat `import_item_sales`, **hanya analisis** (layanan terlaris, kendaraan per hari): **tidak pernah menambah pemasukan**, karena uangnya sudah ada di impor arus kas. Produk dihubungkan ke item katalog (alias di template, pilihan diingat di `business_configs.item_mapping`) atau dilewati. Periode dipotong otomatis sehari sebelum transaksi kasir pertama (Olsera berhenti 13 Nov 2026). Hanya periode yang **seluruhnya** di dalam rentang laporan yang dihitung. File tidak pernah di-commit (#27). |
 | 46 | Kata sandi kasir & pratinjau | Owner bisa **melihat email login dan kata sandi kasir**: kata sandi disimpan terenkripsi di **Supabase Vault** saat dibuat/di-reset lewat `manage-cashier`, dibaca hanya oleh service role, dan **setiap kali dibuka tercatat** di `audit_log`. Akun lama perlu di-reset sekali agar kata sandinya bisa dilihat. Owner punya **Pratinjau Kasir**: layar kasir asli dengan katalog & warna usaha, tanpa menyimpan apa pun. Kolom kata sandi login punya tombol lihat/sembunyikan. |
 
+### Keputusan tambahan (2026-12-04)
+
+| # | Topik | Keputusan |
+|---|-------|-----------|
+| 47 | Transaksi susulan | Kasir bisa mencatat penjualan **dan** pengeluaran laci untuk waktu yang sudah lewat: bawaan **Sekarang**, tombol **Ubah** membuka tanggal + jam (selalu tersedia, tanpa saklar owner). **Tanpa batas mundur**; waktu di masa depan ditolak; lebih dari 3 hari lalu wajib centang "Saya yakin tanggalnya benar". Nomor nota tetap memakai **tanggal & urutan hari pengisian** (tidak bentrok). Angka masuk ke **tanggal yang dipilih**; ringkasan & uang laci hari ini tidak berubah. "Hari ini" bagi kasir = **terjadi hari ini atau diisi (tiba di server) hari ini**: berlaku untuk RLS, batal (#11, #18), dan koreksi nota (#44). Badge **Susulan · tgl** di Riwayat kasir, Daftar Transaksi, Pengeluaran, dan Detail transaksi owner. Aturan 72 jam `needs_review` (#17) tetap. Migrasi `1200`. |
+
 ---
 
 ## 6. Arsitektur & stack

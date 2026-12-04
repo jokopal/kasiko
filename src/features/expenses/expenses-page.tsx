@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { VoidDialog } from '@/components/void-dialog'
 import { Badge } from '@/components/ui/badge'
+import { LateBadge } from '@/features/pos/when-field'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import {
@@ -225,6 +226,7 @@ export function ExpensesPage() {
               <TableRow key={e.id} className={cn(e.status === 'void' && 'text-muted-foreground')}>
                 <TableCell className="whitespace-nowrap">
                   {formatDateTime(new Date(e.occurredAt), tz)}
+                  {e.source === 'drawer' && <LateBadge row={e} timeZone={tz} className="ml-1.5" />}
                 </TableCell>
                 <TableCell>
                   <span className="flex items-center gap-1.5">

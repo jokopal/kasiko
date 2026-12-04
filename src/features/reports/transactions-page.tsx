@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { VoidDialog } from '@/components/void-dialog'
 import { Badge } from '@/components/ui/badge'
+import { LateBadge } from '@/features/pos/when-field'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import {
@@ -150,6 +151,7 @@ export function TransactionsPage() {
             <div className="mt-2 flex items-center gap-2">
               <Badge variant="outline">{PAYMENT_METHOD_LABEL[t.paymentMethod]}</Badge>
               {t.plateNumber && <Badge variant="secondary">{t.plateNumber}</Badge>}
+              <LateBadge row={t} timeZone={tz} />
               {t.status === 'void' && <Badge variant="destructive">Dibatalkan</Badge>}
               <Button
                 variant="ghost"
@@ -198,6 +200,7 @@ export function TransactionsPage() {
               <TableRow key={t.id} className={cn(t.status === 'void' && 'text-muted-foreground')}>
                 <TableCell className="whitespace-nowrap">
                   {formatDateTime(new Date(t.occurredAt), tz)}
+                  <LateBadge row={t} timeZone={tz} className="ml-1.5" />
                   <span className="block font-mono text-xs text-muted-foreground">
                     {t.receiptNo}
                   </span>
